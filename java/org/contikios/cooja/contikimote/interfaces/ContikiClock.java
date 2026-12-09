@@ -66,6 +66,8 @@ public class ContikiClock extends Clock implements PolledBeforeActiveTicks, Poll
 
   private long moteTime; /* Microseconds */
   private long timeDrift; /* Microseconds */
+  /** Expiration time of a pending rtimer that was due after the last tick, or -1. */
+  private long overdueRtimerExpirationTime = -1;
 
   /**
    * @param mote Mote
@@ -129,7 +131,24 @@ public class ContikiClock extends Clock implements PolledBeforeActiveTicks, Poll
 
     /* Always schedule for Rtimer if anything pending */
     if (moteMem.getIntValueOf("simRtimerPending") != 0) {
-      mote.scheduleNextWakeup(moteMem.getInt64ValueOf("simRtimerNextExpirationTime"));
+      long rtimerNextExpirationTime = moteMem.getInt64ValueOf("simRtimerNextExpirationTime");
+      if (rtimerNextExpirationTime <= currentSimulationTime) {
+        if (rtimerNextExpirationTime == overdueRtimerExpirationTime) {
+          /* The mote has already been woken up for this rtimer at or after
+           * its expiration time without running it. Simulation time never
+           * goes backwards, so waking it up again would never let the
+           * rtimer run and simulation time would stop. */
+          throw new IllegalStateException(mote + ": rtimer due at " + rtimerNextExpirationTime +
+              " us is still pending at " + currentSimulationTime + " us. The rtimer may be due while" +
+              " an rtimer callback busy-waits, or Contiki-NG may not be able to run late rtimers.");
+        }
+        overdueRtimerExpirationTime = rtimerNextExpirationTime;
+      } else {
+        overdueRtimerExpirationTime = -1;
+      }
+      mote.scheduleNextWakeup(rtimerNextExpirationTime);
+    } else {
+      overdueRtimerExpirationTime = -1;
     }
 
     /* Request next tick for remaining events / timers */
