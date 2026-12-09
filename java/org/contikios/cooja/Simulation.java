@@ -221,7 +221,10 @@ public final class Simulation {
               // Handle one simulation event, and update simulation time.
               nextEvent = eventQueue.popFirst();
               assert nextEvent != null : "Ran out of events in eventQueue";
-              assert nextEvent.time >= currentSimulationTime : "Event from the past";
+              if (nextEvent.time < currentSimulationTime) {
+                throw new IllegalStateException("Event " + nextEvent.event + " scheduled at " + nextEvent.time +
+                    " us, before the current time " + currentSimulationTime + " us");
+              }
               currentSimulationTime = nextEvent.time;
               nextEvent.event.execute(currentSimulationTime);
             }

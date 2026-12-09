@@ -43,14 +43,19 @@ import org.contikios.cooja.TimeEvent;
 import org.contikios.cooja.Watchpoint;
 import org.contikios.cooja.mote.memory.MemoryInterface;
 import org.jdom2.Element;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public abstract class AbstractWakeupMote<T extends MoteType, M extends MemoryInterface> implements Mote {
+  private static final Logger logger = LoggerFactory.getLogger(AbstractWakeupMote.class);
+
   protected final Simulation simulation;
   protected final T moteType;
   protected final M moteMemory;
 
   protected final MoteInterfaceHandler moteInterfaces = new MoteInterfaceHandler();
   private long nextWakeupTime = -1;
+  private boolean hasWarnedWakeupInPast;
 
   protected final ArrayList<WatchpointListener> watchpointListeners = new ArrayList<>();
   protected final ArrayList<Watchpoint> watchpoints = new ArrayList<>();
@@ -242,6 +247,9 @@ public abstract class AbstractWakeupMote<T extends MoteType, M extends MemoryInt
    * If a wakeup is already scheduled earlier than given argument,
    * this request will be ignored.
    * <p>
+   * A time before the current simulation time is moved up to the current
+   * simulation time, since simulation time never goes backwards.
+   * <p>
    * This method must be called from the simulation thread.
    * 
    * @param time Simulation time
@@ -249,7 +257,17 @@ public abstract class AbstractWakeupMote<T extends MoteType, M extends MemoryInt
    */
   public boolean scheduleNextWakeup(long time) {
     assert simulation.isSimulationThread() : "Scheduling event from non-simulation thread (" + Thread.currentThread() + ")";
-      
+
+    long now = simulation.getSimulationTime();
+    if (time < now) {
+      if (!hasWarnedWakeupInPast) {
+        hasWarnedWakeupInPast = true;
+        logger.warn("{}: wakeup requested at {} us, {} us before the current time {} us; waking up now instead" +
+                    " (further warnings for this mote are suppressed)", this, time, now - time, now);
+      }
+      time = now;
+    }
+
     if (executeMoteEvent.isScheduled() &&
         nextWakeupTime <= time) {
       /* Already scheduled wakeup event precedes given time - ignore wakeup request */
