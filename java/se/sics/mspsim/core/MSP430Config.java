@@ -110,6 +110,14 @@ public abstract class MSP430Config {
     public int watchdogOffset = 0x120;
 
     /*
+     * Interrupt vector of the watchdog in interval-timer mode, in MSPSim
+     * numbering: vector v is fetched from 0xFFFE - (maxInterruptVector - v) * 2.
+     * The default 10 is the 0xFFF4 WDT vector of 16-vector devices; configs
+     * with more vectors must set the value that maps to their WDT vector.
+     */
+    public int watchdogVector = 10;
+
+    /*
      * Watchdog WDTISx mapping. The 2-bit table matches the F1xxx/F2xxx/F4xxx
      * WDT_A: WDTISx is bits 0..1 and selects one of 4 intervals counted in
      * SMCLK/ACLK cycles. F5xxx/FR5xxx WDT_A widens WDTISx to bits 0..2 with

@@ -77,6 +77,7 @@ public class MSP430FR5969Config extends MSP430Config {
     public MSP430FR5969Config() {
         // FR5969 has 64 interrupt vectors (0-63), highest is RESET at 0x007E
         maxInterruptVector = 63;
+        watchdogVector = 57; // WDT_VECTOR at 0xFFF2
         MSP430XArch = true;
         hasFRAM = true;
         framControllerOffset = 0x140;

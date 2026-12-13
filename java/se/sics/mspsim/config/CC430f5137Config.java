@@ -73,6 +73,7 @@ public class CC430f5137Config extends MSP430Config {
     public CC430f5137Config() {
         /* 64 vectors for the MSP430f54xx series */
         maxInterruptVector = 63;
+        watchdogVector = 59; // WDT_VECTOR at 0xFFF6
         MSP430XArch = true;
         flashControllerOffset = 0x140;
         sfrOffset = 0x100;

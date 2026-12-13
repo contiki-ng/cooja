@@ -280,7 +280,8 @@ public class MSP430Core extends Chip implements MSP430Constants {
     ioUnits.addAll(Arrays.asList(timers));
 
     watchdog = new Watchdog(this, config.watchdogOffset, config.wdtDelayTable, config.wdtISxMask,
-                            config.wdtSSELMask, config.wdtSSEL_ACLK, config.wdtSSEL_VLOCLK);
+                            config.wdtSSELMask, config.wdtSSEL_ACLK, config.wdtSSEL_VLOCLK,
+                            config.watchdogVector);
     ioSegment.setIORange(config.watchdogOffset, 1, watchdog);
 
     ioUnits.add(watchdog);
