@@ -62,6 +62,7 @@ public class MSP430f2617Config extends MSP430Config {
     public MSP430f2617Config() {
         /* 32 vectors for the MSP430X series */
         maxInterruptVector = 31;
+        watchdogVector = 26; // WDT_VECTOR at 0xFFF4
         MSP430XArch = true;
 
         /* configuration for the timers */

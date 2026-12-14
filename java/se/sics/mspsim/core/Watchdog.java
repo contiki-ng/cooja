@@ -53,7 +53,8 @@ public class Watchdog extends IOUnit implements SFRModule {
   private static final int WDTCNTCL = 0x08;
   private static final int WDTMSEL = 0x10;
 
-  private static final int WATCHDOG_VECTOR = 10;
+  // WDT vector of 16-vector devices (0xFFF4); see MSP430Config.watchdogVector.
+  private static final int DEFAULT_WATCHDOG_VECTOR = 10;
   private static final int WATCHDOG_INTERRUPT_BIT = 0;
   private static final int WATCHDOG_INTERRUPT_VALUE = 1 << WATCHDOG_INTERRUPT_BIT;
 
@@ -104,15 +105,16 @@ public class Watchdog extends IOUnit implements SFRModule {
   };
 
   public Watchdog(MSP430Core cpu, int address) {
-    this(cpu, address, null, 0x03, 0x04, 0x04, -1);
+    this(cpu, address, null, 0x03, 0x04, 0x04, -1, DEFAULT_WATCHDOG_VECTOR);
   }
 
   public Watchdog(MSP430Core cpu, int address, int[] delayTable, int wdtISxMask) {
-    this(cpu, address, delayTable, wdtISxMask, 0x04, 0x04, -1);
+    this(cpu, address, delayTable, wdtISxMask, 0x04, 0x04, -1, DEFAULT_WATCHDOG_VECTOR);
   }
 
   public Watchdog(MSP430Core cpu, int address, int[] delayTable, int wdtISxMask,
-                  int wdtSSELMask, int wdtSSEL_ACLK, int wdtSSEL_VLOCLK) {
+                  int wdtSSELMask, int wdtSSEL_ACLK, int wdtSSEL_VLOCLK,
+                  int interruptVector) {
     super("Watchdog", cpu, cpu.memory, address);
 
     this.delayTable = delayTable != null ? delayTable : new int[] { 32768, 8192, 512, 64 };
@@ -123,7 +125,7 @@ public class Watchdog extends IOUnit implements SFRModule {
 
     resetVector = cpu.MAX_INTERRUPT;
 
-    cpu.getSFR().registerSFDModule(0, WATCHDOG_INTERRUPT_BIT, this, WATCHDOG_VECTOR);
+    cpu.getSFR().registerSFDModule(0, WATCHDOG_INTERRUPT_BIT, this, interruptVector);
   }
 
   @Override
