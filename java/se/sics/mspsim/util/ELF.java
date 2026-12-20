@@ -281,32 +281,28 @@ public class ELF {
   }
 
   public int[] loadPrograms(int size) {
-    var memory = new int[size];
+    return loadPrograms(new int[size]);
+  }
+
+  /*
+   * Memory should look like a freshly programmed chip. A programmer writes only
+   * file contents; the rest of a segment (.bss, .noinit, .heap, ...) is skipped
+   * because it is RAM (not flash). Startup code clears .bss.
+   */
+  int[] loadPrograms(int[] memory) {
     for (int i = 0, n = phnum; i < n; i++) {
-      // paddr or vaddr???
-      loadBytes(memory, programs[i].offset, programs[i].paddr,
-                programs[i].fileSize, programs[i].memSize);
+      ELFProgram program = programs[i];
+      loadBytes(memory, program.offset, program.paddr, program.fileSize);
     }
     return memory;
   }
 
-  private void loadBytes(int[] memory, int offset, int addr, int len,
-                         int fill) {
+  private void loadBytes(int[] memory, int offset, int addr, int len) {
     if (DEBUG) {
-      System.out.println("Loading " + len + " bytes into " +
-             Integer.toString(addr, 16) + " fill " + fill);
+      System.out.println("Loading " + len + " bytes into " + Integer.toString(addr, 16));
     }
     for (int i = 0; i < len; i++) {
       memory[addr++] = elfData[offset++] & 0xff;
-    }
-    if (fill > len) {
-      int n = fill - len;
-      if (n + addr > memory.length) {
-        n = memory.length - addr;
-      }
-      for (int i = 0; i < n; i++) {
-        memory[addr++] = 0;
-      }
     }
   }
 
