@@ -65,7 +65,7 @@ jobs:
         run: ./gradlew build jar -Perrorprone
 
       - name: ccache
-        uses: hendrikmuhs/ccache-action@v1.2.27
+        uses: hendrikmuhs/ccache-action@v1.2.28
         with:
           # Key on runner.arch so a cache is never restored on another
           # architecture.
