@@ -18,8 +18,11 @@ jobs:
       # Do not cancel other jobs on first failure.
       fail-fast: false
       matrix:
-        os: [ ubuntu-latest, macos-26, macos-26-intel ]
+        os: [ ubuntu-latest, macos-latest ]
     runs-on: ${{ matrix.os }}
+    # Jobs normally finish in 5-10 minutes, do not let a stuck job hold
+    # a runner until the 6 hour limit.
+    timeout-minutes: 20
 
     steps:
       - name: Checkout Contiki-NG repo
@@ -38,30 +41,18 @@ jobs:
           distribution: 'zulu'
       - name: Verify gradle-wrapper checksum
         uses: gradle/actions/wrapper-validation@v6.4.1
-      - name: configure macOS/Intel Gradle
-        if: matrix.os == 'macos-26-intel'
-        run: |
-          # Prevent Gradle from picking up Java 21 on Github CI runner.
-          mkdir -p $HOME/.gradle
-          echo "org.gradle.java.home=$JAVA_HOME_25_X64" > $HOME/.gradle/gradle.properties
-          # Homebrew prefix is different for x86-64 and aarch64.
-          export HOMEBREW_PREFIX=/usr/local
-          # Put Homebrew installed make first in PATH so "make" is version 4.x.
-          echo "export PATH=$HOMEBREW_PREFIX/opt/make/libexec/gnubin:$PATH" >> ~/.profile
-          echo "export PATH=$HOMEBREW_PREFIX/opt/make/libexec/gnubin:$PATH" >> ~/.bashrc
-      - name: configure macOS/arm64 Gradle
-        if: matrix.os == 'macos-26'
+      - name: configure macOS Gradle
+        if: matrix.os == 'macos-latest'
         run: |
           # Prevent Gradle from picking up Java 21 on Github CI runner.
           mkdir -p $HOME/.gradle
           echo "org.gradle.java.home=$JAVA_HOME_25_arm64" > $HOME/.gradle/gradle.properties
-          # Homebrew prefix is different for x86-64 and aarch64.
           export HOMEBREW_PREFIX=/opt/homebrew
           # Put Homebrew installed make first in PATH so "make" is version 4.x.
           echo "export PATH=$HOMEBREW_PREFIX/opt/make/libexec/gnubin:$PATH" >> ~/.profile
           echo "export PATH=$HOMEBREW_PREFIX/opt/make/libexec/gnubin:$PATH" >> ~/.bashrc
       - name: install macOS software
-        if: matrix.os == 'macos-26' || matrix.os == 'macos-26-intel'
+        if: matrix.os == 'macos-latest'
         run: |
           brew install make
       - name: Setup Gradle
@@ -76,10 +67,8 @@ jobs:
       - name: ccache
         uses: hendrikmuhs/ccache-action@v1.2.27
         with:
-          # Key on runner.arch (ARM64/X64), not matrix.os: "macos-26" is a
-          # string prefix of "macos-26-intel", and the ccache action restores
-          # by key prefix, so the arm64 job would otherwise pull in the Intel
-          # job's cache of x86_64 objects and fail to link on arm64.
+          # Key on runner.arch so a cache is never restored on another
+          # architecture.
           key: compilation-${{ runner.os }}-${{ runner.arch }}
           max-size: 160M
         env:
